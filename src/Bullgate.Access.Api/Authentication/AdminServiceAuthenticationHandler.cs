@@ -1,4 +1,3 @@
-using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Claims;
 using System.Security.Cryptography;
@@ -29,8 +28,6 @@ internal sealed class AdminServiceAuthenticationHandler(
     protected override Task<AuthenticateResult> HandleAuthenticateAsync()
     {
         AuthenticateResult Reject() => AuthenticateResult.Fail("Invalid Admin authority.");
-        if (!Request.IsHttps && (Context.Connection.RemoteIpAddress is not { } remote || !IPAddress.IsLoopback(remote)))
-            return Task.FromResult(Reject());
         if (Request.Headers.Authorization.Count != 1
             || !AuthenticationHeaderValue.TryParse(Request.Headers.Authorization.ToString(), out var authorization)
             || !string.Equals(authorization.Scheme, AdminServiceAuthenticationExtensions.Scheme, StringComparison.OrdinalIgnoreCase))

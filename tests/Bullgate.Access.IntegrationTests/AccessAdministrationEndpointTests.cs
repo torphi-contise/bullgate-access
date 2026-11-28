@@ -65,16 +65,21 @@ public sealed class AccessAdministrationEndpointTests(PostgreSqlFixture database
     }
 
     [Fact]
-    public async Task RepeatedAuthorization_AndNonTlsNonLoopbackTransport_AreRejected()
+    public async Task RepeatedAuthorization_IsRejectedAndHttpStillRequiresServiceAuthority()
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, "/admin/v1/capabilities");
         request.Headers.TryAddWithoutValidation("Authorization", new[] { $"BullgateAdmin {host.Secret}", $"BullgateAdmin {host.Secret}" });
         using var response = await host.Admin.SendAsync(request);
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-        using var insecure = host.Api.CreateClient(new() { BaseAddress = new("http://example.test") });
-        insecure.DefaultRequestHeaders.Authorization = new("BullgateAdmin", host.Secret);
-        using var insecureResponse = await insecure.GetAsync("/admin/v1/capabilities");
-        Assert.Equal(HttpStatusCode.Unauthorized, insecureResponse.StatusCode);
+        await using var api = host.Api.WithWebHostBuilder(builder => builder.UseSetting("environment", "Production"));
+        using var http = api.CreateClient(new() { BaseAddress = new("http://access:8080"), AllowAutoRedirect = false });
+        using var anonymous = await http.GetAsync("/admin/v1/capabilities");
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+        http.DefaultRequestHeaders.Authorization = new("BullgateAdmin", host.Secret);
+        using var authenticated = await http.GetAsync("/admin/v1/capabilities");
+        Assert.Equal(HttpStatusCode.OK, authenticated.StatusCode);
+        using var missingContext = await http.GetAsync($"/admin/v1/realms/{host.RealmId}/identities");
+        Assert.Equal(HttpStatusCode.Unauthorized, missingContext.StatusCode);
     }
 
     [Theory]

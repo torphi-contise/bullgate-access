@@ -43,10 +43,11 @@ Authorization: BullgateAdmin <canonical-base64url-32-byte-secret>
 
 Access compares the verification hash in constant time. Missing or malformed hash
 configuration disables administrative authentication without a fallback or startup
-requirement for existing consumer routes. The handler requires HTTPS unless the
-actual remote IP is loopback; a caller-supplied Host name does not grant an exception.
-TLS termination must supply a correctly established HTTPS request to this handler;
-this slice does not configure forwarding trust, certificates or a deployment.
+requirement for existing consumer routes. Under Admin ADMIN-069, the owner required
+removing the unauthorized HTTPS/loopback enforcement. The handler accepts HTTP and
+HTTPS without an environment restriction or opt-in flag; the credential and human
+context checks still apply. Protocol selection belongs to the installation. This
+correction does not configure forwarding trust, certificates or a deployment.
 
 Operational routes also require one `X-Bullgate-Admin-Context` header containing
 canonical unpadded base64url of this case-sensitive JSON object:
